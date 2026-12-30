@@ -1,18 +1,25 @@
-// Firebase Realtime Database v10 modular client (CDN pinned to 10.14.1).
+// Firebase Realtime Database + Anonymous Auth v10 modular client (pinned to 10.14.1).
 
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
+  getAuth,
+  onAuthStateChanged,
+  signInAnonymously,
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
   getDatabase,
   ref,
+  get,
   set,
   onValue,
-  runTransaction,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 let appInstance = null;
+let authInstance = null;
 let dbInstance = null;
 let initPromise = null;
+let authPromise = null;
 const activeUnsubscribes = new Set();
 
 function registerCleanupHook() {
@@ -49,8 +56,8 @@ export function cleanupListeners() {
 }
 
 export async function initFirebase() {
-  if (dbInstance) {
-    return { app: appInstance, db: dbInstance };
+  if (dbInstance && authInstance) {
+    return { app: appInstance, auth: authInstance, db: dbInstance };
   }
   if (initPromise) {
     return initPromise;
@@ -60,7 +67,7 @@ export async function initFirebase() {
     let configModule;
     try {
       configModule = await import("../firebase-config.local.js");
-    } catch (err) {
+    } catch (_err) {
       throw new Error(
         "Chưa tìm thấy file firebase-config.local.js. Hãy sao chép từ firebase-config.example.js và điền cấu hình Firebase."
       );
@@ -75,14 +82,66 @@ export async function initFirebase() {
 
     const existing = getApps();
     appInstance = existing.length > 0 ? existing[0] : initializeApp(config);
+    authInstance = getAuth(appInstance);
     dbInstance = getDatabase(appInstance);
-    return { app: appInstance, db: dbInstance };
+    return { app: appInstance, auth: authInstance, db: dbInstance };
   })().catch((err) => {
     initPromise = null;
     throw err;
   });
 
   return initPromise;
+}
+
+export async function ensureSignedIn() {
+  const { auth } = await initFirebase();
+  if (auth.currentUser && auth.currentUser.uid) {
+    return auth.currentUser.uid;
+  }
+  if (authPromise) {
+    return authPromise;
+  }
+
+  authPromise = new Promise((resolve, reject) => {
+    let settled = false;
+    let unsubscribe = () => {};
+
+    const finish = (err, uid) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      unsubscribe();
+      if (err) {
+        reject(err);
+      } else {
+        resolve(uid);
+      }
+    };
+
+    unsubscribe = onAuthStateChanged(
+      auth,
+      async (user) => {
+        if (user && user.uid) {
+          finish(null, user.uid);
+          return;
+        }
+        try {
+          const cred = await signInAnonymously(auth);
+          finish(null, cred.user.uid);
+        } catch (err) {
+          finish(err);
+        }
+      },
+      (err) => {
+        finish(err);
+      }
+    );
+  }).finally(() => {
+    authPromise = null;
+  });
+
+  return authPromise;
 }
 
 export async function subscribeConnection(onStatus) {
@@ -101,7 +160,7 @@ export async function subscribeRoom(roomId, onData, onError) {
     roomRef,
     (snapshot) => {
       const value = snapshot.val();
-      onData(value || { status: "IDLE", round_start_time: 0, buzzes: null });
+      onData(value || { owner: null, status: "IDLE", round_start_time: 0, buzzes: null });
     },
     (err) => {
       if (typeof onError === "function") {
@@ -112,35 +171,53 @@ export async function subscribeRoom(roomId, onData, onError) {
   return trackUnsubscribe(unsub);
 }
 
+export async function getRoomOwner(roomId) {
+  const { db } = await initFirebase();
+  const snap = await get(ref(db, `rooms/${roomId}/owner`));
+  return snap.exists() ? String(snap.val()) : null;
+}
+
+export async function claimRoomOwner(roomId) {
+  const uid = await ensureSignedIn();
+  const { db } = await initFirebase();
+  const ownerRef = ref(db, `rooms/${roomId}/owner`);
+  const snap = await get(ownerRef);
+  if (snap.exists()) {
+    const existingOwner = String(snap.val());
+    return { roomId, owner: existingOwner, isOwner: existingOwner === uid };
+  }
+  await set(ownerRef, uid);
+  return { roomId, owner: uid, isOwner: true };
+}
+
 export async function openRound(roomId) {
+  await ensureSignedIn();
   const { db } = await initFirebase();
   await set(ref(db, `rooms/${roomId}/round_start_time`), serverTimestamp());
   await set(ref(db, `rooms/${roomId}/status`), "OPEN");
 }
 
 export async function lockRound(roomId) {
+  await ensureSignedIn();
   const { db } = await initFirebase();
   await set(ref(db, `rooms/${roomId}/status`), "LOCKED");
 }
 
 export async function resetRoom(roomId) {
+  await ensureSignedIn();
   const { db } = await initFirebase();
   // Required order for Rules: set status = IDLE BEFORE deleting buzzes.
   await set(ref(db, `rooms/${roomId}/status`), "IDLE");
   await set(ref(db, `rooms/${roomId}/buzzes`), null);
 }
 
-export async function submitBuzz(roomId, teamId, name) {
+export async function submitBuzz(roomId, name) {
+  const uid = await ensureSignedIn();
   const { db } = await initFirebase();
-  const buzzRef = ref(db, `rooms/${roomId}/buzzes/${teamId}`);
-  const result = await runTransaction(buzzRef, (currentValue) => {
-    if (currentValue !== null) {
-      return undefined;
-    }
-    return {
-      name,
-      timestamp: serverTimestamp(),
-    };
+  const buzzRef = ref(db, `rooms/${roomId}/buzzes/${uid}`);
+  await set(buzzRef, {
+    name,
+    timestamp: serverTimestamp(),
   });
-  return result.committed;
+  return uid;
 }

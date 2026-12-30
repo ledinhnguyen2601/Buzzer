@@ -72,7 +72,11 @@
   - File đã đổi: `SPEC_V2.md`, `REPORT.md`
   - Nhánh git: `feature/anon-auth` (tách từ `master` tại commit S6 `2e28466`)
   - Kết quả: Đã tạo nhánh mới và lưu nguyên văn đặc tả Phase 2 vào `SPEC_V2.md`.
-- [ ] **A1 Auth client & Firebase Rules**
+- [x] **A1 Auth client & Firebase Rules** (2026-12-31 00:11 +07:00)
+  - Ngày giờ: 2026-12-31 00:11 +07:00
+  - File đã đổi: `firebase-rules.json`, `js/firebase-client.js`, `REPORT.md`
+  - Cách test: `node --check js/firebase-client.js` và `JSON.parse` trên `firebase-rules.json`.
+  - Kết quả: Thêm Anonymous Auth (`firebase-auth.js` ghim `10.14.1`), `ensureSignedIn()` chạy trước mọi thao tác ghi, `claimRoomOwner()` ghi `owner` một lần, `submitBuzz()` dùng `set()` tới `buzzes/{uid}`, `resetRoom()` giữ đúng thứ tự `status = IDLE` trước rồi mới xóa `buzzes`.
 - [ ] **A2 Owner-based MC flow**
 - [ ] **A3 Team buzz with auth uid**
 - [ ] **A4 Overlay compatibility & README**
