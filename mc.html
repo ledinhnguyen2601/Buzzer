@@ -8,29 +8,20 @@
   <link rel="stylesheet" href="css/mc.css" />
 </head>
 <body>
-  <div id="pinOverlay" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
-    <form id="pinForm" class="modal-card">
-      <h2 id="pinTitle">Khóa thao tác MC</h2>
-      <p>Nhập mã PIN (mặc định 1234). Lưu ý: PIN chỉ để tránh bấm nhầm, không phải bảo mật.</p>
-      <input
-        id="pinInput"
-        class="mc-input tabular-nums"
-        type="password"
-        inputmode="numeric"
-        autocomplete="off"
-        required
-        aria-label="Mã PIN"
-      />
-      <div id="pinError" class="banner-error hidden" role="alert"></div>
-      <button class="btn btn-open" type="submit">Mở bảng điều khiển</button>
-    </form>
+  <div id="authOverlay" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-card">
+      <h2 id="authTitle">Đang kết nối</h2>
+      <p id="authMessage">Đang xác thực ẩn danh và kiểm tra quyền chủ phòng...</p>
+      <div id="authError" class="banner-error hidden" role="alert"></div>
+      <button id="createNewRoomBtn" class="btn btn-open hidden" type="button">Tạo phòng mới</button>
+    </div>
   </div>
 
   <main id="mcApp" class="mc-shell hidden">
     <header class="mc-header">
       <div class="mc-title-group">
         <h1>Bảng điều khiển MC</h1>
-        <p>Phòng hiện tại: <strong id="currentRoomLabel">default</strong></p>
+        <p>Phòng hiện tại: <strong id="currentRoomLabel">—</strong></p>
       </div>
       <div class="mc-status-group">
         <span id="roomStateChip" class="state-chip">IDLE</span>
@@ -72,6 +63,7 @@
       <div class="mc-row">
         <input id="roomInput" class="mc-input" type="text" maxlength="32" aria-label="Mã phòng" />
         <button id="switchRoomBtn" class="btn" type="button">Chuyển phòng</button>
+        <button id="newRoomBtn" class="btn" type="button">Tạo phòng mới</button>
         <button id="showQrBtn" class="btn btn-open" type="button">Hiện mã QR</button>
         <button id="copyLinkBtn" class="btn" type="button">Sao chép link</button>
       </div>

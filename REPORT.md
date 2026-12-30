@@ -77,7 +77,11 @@
   - File đã đổi: `firebase-rules.json`, `js/firebase-client.js`, `REPORT.md`
   - Cách test: `node --check js/firebase-client.js` và `JSON.parse` trên `firebase-rules.json`.
   - Kết quả: Thêm Anonymous Auth (`firebase-auth.js` ghim `10.14.1`), `ensureSignedIn()` chạy trước mọi thao tác ghi, `claimRoomOwner()` ghi `owner` một lần, `submitBuzz()` dùng `set()` tới `buzzes/{uid}`, `resetRoom()` giữ đúng thứ tự `status = IDLE` trước rồi mới xóa `buzzes`.
-- [ ] **A2 Owner-based MC flow**
+- [x] **A2 Owner-based MC flow** (2026-12-31 00:12 +07:00)
+  - Ngày giờ: 2026-12-31 00:12 +07:00
+  - File đã đổi: `mc.html`, `js/mc.js`, `REPORT.md`
+  - Cách test: `node --check js/mc.js`, kiểm tra không còn `MC_PIN`, `sessionStorage`, `"1234"`.
+  - Kết quả: Loại bỏ hoàn toàn màn khóa PIN và `sessionStorage`; thêm đăng nhập ẩn danh, tạo mã phòng 8 ký tự `[a-z0-9]` bằng `crypto.getRandomValues`, lưu `mcRoomId` trong `localStorage`, chặn thiết bị khác với màn "Phòng này thuộc thiết bị khác" + nút "Tạo phòng mới".
 - [ ] **A3 Team buzz with auth uid**
 - [ ] **A4 Overlay compatibility & README**
 - [ ] **A5 Audit Phase 2**

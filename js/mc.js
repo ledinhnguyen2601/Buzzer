@@ -1,34 +1,39 @@
-import { parseQueryParams, sortBuzzes, formatSeconds, formatDelta } from "./core.js";
+import { sortBuzzes, formatSeconds, formatDelta } from "./core.js";
 import { unlockAudio, setMuted, isMuted, playOpenCue, playBuzzCue, playTestCue } from "./audio.js";
 import {
+  ensureSignedIn,
   subscribeConnection,
   subscribeRoom,
+  getRoomOwner,
+  claimRoomOwner,
   openRound,
   lockRound,
   resetRoom,
 } from "./firebase-client.js";
 
-const MC_PIN = "1234";
-const SESSION_PIN_KEY = "olympia_mc_unlocked";
-
-const initialParams = parseQueryParams(window.location.search);
+const STORAGE_MC_ROOM_KEY = "mcRoomId";
+const ROOM_ID_PATTERN = /^[a-z0-9]{8,32}$/;
+const ROOM_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 const state = {
-  roomId: initialParams.room,
+  uid: null,
+  roomId: "",
   roomStatus: "IDLE",
   roundStartTime: 0,
   buzzes: null,
   lastFirstKey: null,
   unsubRoom: null,
+  unsubConn: null,
   connected: false,
   busy: false,
 };
 
 const els = {
-  pinOverlay: document.getElementById("pinOverlay"),
-  pinForm: document.getElementById("pinForm"),
-  pinInput: document.getElementById("pinInput"),
-  pinError: document.getElementById("pinError"),
+  authOverlay: document.getElementById("authOverlay"),
+  authTitle: document.getElementById("authTitle"),
+  authMessage: document.getElementById("authMessage"),
+  authError: document.getElementById("authError"),
+  createNewRoomBtn: document.getElementById("createNewRoomBtn"),
   mcApp: document.getElementById("mcApp"),
   currentRoomLabel: document.getElementById("currentRoomLabel"),
   roomStateChip: document.getElementById("roomStateChip"),
@@ -46,6 +51,7 @@ const els = {
   queueEmpty: document.getElementById("queueEmpty"),
   roomInput: document.getElementById("roomInput"),
   switchRoomBtn: document.getElementById("switchRoomBtn"),
+  newRoomBtn: document.getElementById("newRoomBtn"),
   showQrBtn: document.getElementById("showQrBtn"),
   copyLinkBtn: document.getElementById("copyLinkBtn"),
   overlayDefaultLink: document.getElementById("overlayDefaultLink"),
@@ -113,7 +119,6 @@ function rsRemainder(data, ecCount) {
   return buf.slice(data.length);
 }
 
-// ISO/IEC 18004 ECC-L specs for Versions 1..10: [dataCodewords, ecPerBlock, blocks]
 const QR_SPECS_L = [
   null,
   [19, 7, [19]],
@@ -268,7 +273,6 @@ function buildQrMatrix(text) {
   }
   setModule(size - 8, 8, true, true);
 
-  // Reserve format info cells
   for (let i = 0; i <= 8; i += 1) {
     if (i !== 6) {
       reserved[8][i] = 1;
@@ -291,7 +295,6 @@ function buildQrMatrix(text) {
     }
   }
 
-  // Place data bits (mask 0 initially)
   const bitStream = [];
   for (const cw of codewords) {
     for (let b = 7; b >= 0; b -= 1) {
@@ -408,7 +411,56 @@ function renderQrSvg(url) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" shape-rendering="crispEdges" role="img" aria-label="Mã QR vào phòng"><rect width="${dim}" height="${dim}" fill="#FFFFFF"/><path d="${path}" fill="#000000"/></svg>`;
 }
 
-// --- UI helpers ---
+// --- Room ID & Auth helpers ---
+function generateRoomId(length = 8) {
+  const bytes = new Uint8Array(length);
+  window.crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < length; i += 1) {
+    out += ROOM_ALPHABET[bytes[i] % ROOM_ALPHABET.length];
+  }
+  return out;
+}
+
+function isValidRoomId(value) {
+  return typeof value === "string" && ROOM_ID_PATTERN.test(value);
+}
+
+function formatAuthError(err) {
+  const code = err && err.code ? String(err.code) : "";
+  if (code === "auth/operation-not-allowed") {
+    return "Chưa bật đăng nhập ẩn danh (Anonymous Auth) trong Firebase Console.";
+  }
+  if (code === "PERMISSION_DENIED" || (err && String(err.message).includes("PERMISSION_DENIED"))) {
+    return "Bị từ chối quyền ghi theo Firebase Rules.";
+  }
+  return err && err.message ? err.message : "Lỗi xác thực hoặc kết nối Firebase.";
+}
+
+function showAuthScreen({ title, message, error = "", showCreateBtn = false }) {
+  els.mcApp.classList.add("hidden");
+  els.authOverlay.classList.remove("hidden");
+  els.authTitle.textContent = title;
+  els.authMessage.textContent = message;
+  if (error) {
+    els.authError.textContent = error;
+    els.authError.classList.remove("hidden");
+  } else {
+    els.authError.classList.add("hidden");
+    els.authError.textContent = "";
+  }
+  if (showCreateBtn) {
+    els.createNewRoomBtn.classList.remove("hidden");
+  } else {
+    els.createNewRoomBtn.classList.add("hidden");
+  }
+}
+
+function showDashboard() {
+  els.authOverlay.classList.add("hidden");
+  els.mcApp.classList.remove("hidden");
+}
+
 function showError(message) {
   if (!message) {
     els.errorBanner.classList.add("hidden");
@@ -429,6 +481,12 @@ function buildAppUrl(page, queryObj = {}) {
     base.searchParams.set(key, value);
   });
   return base.toString();
+}
+
+function syncRoomUrl(roomId) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("room", roomId);
+  window.history.replaceState({}, "", url.toString());
 }
 
 function updateLinks() {
@@ -511,7 +569,7 @@ async function runAction(actionFn, toastText) {
     showError("");
     showToast(toastText);
   } catch (err) {
-    showError(err && err.message ? err.message : "Thao tác thất bại.");
+    showError(formatAuthError(err));
   } finally {
     state.busy = false;
   }
@@ -524,83 +582,157 @@ async function attachRoomListener(targetRoomId) {
   }
   state.roomId = targetRoomId;
   state.lastFirstKey = null;
+  window.localStorage.setItem(STORAGE_MC_ROOM_KEY, targetRoomId);
+  syncRoomUrl(targetRoomId);
   updateLinks();
 
-  try {
-    state.unsubRoom = await subscribeRoom(
-      state.roomId,
-      (roomData) => {
-        const prevStatus = state.roomStatus;
-        state.roomStatus = roomData.status || "IDLE";
-        state.roundStartTime = Number(roomData.round_start_time) || 0;
-        state.buzzes = roomData.buzzes || null;
+  state.unsubRoom = await subscribeRoom(
+    state.roomId,
+    (roomData) => {
+      const prevStatus = state.roomStatus;
+      state.roomStatus = roomData.status || "IDLE";
+      state.roundStartTime = Number(roomData.round_start_time) || 0;
+      state.buzzes = roomData.buzzes || null;
 
-        const sorted = sortBuzzes(state.buzzes, state.roundStartTime);
-        const firstKey = sorted.length > 0 ? sorted[0].key : null;
+      const sorted = sortBuzzes(state.buzzes, state.roundStartTime);
+      const firstKey = sorted.length > 0 ? sorted[0].key : null;
 
-        if (prevStatus !== "OPEN" && state.roomStatus === "OPEN") {
-          playOpenCue();
-        }
-        if (firstKey && firstKey !== state.lastFirstKey && state.lastFirstKey === null) {
-          playBuzzCue();
-        }
-        state.lastFirstKey = firstKey;
-
-        showError("");
-        renderRoomState();
-      },
-      (err) => {
-        showError(err && err.message ? err.message : "Lỗi đồng bộ dữ liệu phòng.");
+      if (prevStatus !== "OPEN" && state.roomStatus === "OPEN") {
+        playOpenCue();
       }
-    );
-  } catch (err) {
-    setConnectionUi("disconnected", "Mất kết nối");
-    showError(err && err.message ? err.message : "Không thể kết nối Firebase.");
-  }
+      if (firstKey && firstKey !== state.lastFirstKey && state.lastFirstKey === null) {
+        playBuzzCue();
+      }
+      state.lastFirstKey = firstKey;
+
+      showError("");
+      renderRoomState();
+    },
+    (err) => {
+      showError(formatAuthError(err));
+    }
+  );
 }
 
-function unlockMcPanel() {
-  els.pinOverlay.classList.add("hidden");
-  els.mcApp.classList.remove("hidden");
-  startDashboard();
-}
-
-let dashboardStarted = false;
-async function startDashboard() {
-  if (dashboardStarted) {
+async function ensureConnectionListener() {
+  if (state.unsubConn) {
     return;
   }
-  dashboardStarted = true;
-  updateLinks();
-  renderRoomState();
-
-  try {
-    await subscribeConnection((isConnected) => {
-      state.connected = isConnected;
-      setConnectionUi(
-        isConnected ? "connected" : "disconnected",
-        isConnected ? "Đã kết nối" : "Mất kết nối"
-      );
-    });
-  } catch (err) {
-    setConnectionUi("disconnected", "Mất kết nối");
-    showError(err && err.message ? err.message : "Không thể kết nối Firebase.");
-  }
-
-  await attachRoomListener(state.roomId);
+  state.unsubConn = await subscribeConnection((isConnected) => {
+    state.connected = isConnected;
+    setConnectionUi(
+      isConnected ? "connected" : "disconnected",
+      isConnected ? "Đã kết nối" : "Mất kết nối"
+    );
+  });
 }
 
-els.pinForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  unlockAudio();
-  if (els.pinInput.value.trim() === MC_PIN) {
-    window.sessionStorage.setItem(SESSION_PIN_KEY, "1");
-    els.pinError.classList.add("hidden");
-    unlockMcPanel();
-  } else {
-    els.pinError.textContent = "Mã PIN không đúng.";
-    els.pinError.classList.remove("hidden");
+async function openOwnedRoom(roomId) {
+  const result = await claimRoomOwner(roomId);
+  if (!result.isOwner) {
+    showAuthScreen({
+      title: "Phòng này thuộc thiết bị khác",
+      message: `Bạn không có quyền điều khiển phòng "${roomId}". Hãy dùng đúng trình duyệt đã tạo phòng hoặc tạo phòng mới.`,
+      showCreateBtn: true,
+    });
+    return false;
   }
+
+  await ensureConnectionListener();
+  await attachRoomListener(roomId);
+  showDashboard();
+  return true;
+}
+
+async function createAndEnterNewRoom() {
+  showAuthScreen({
+    title: "Đang tạo phòng mới",
+    message: "Đang đăng ký quyền chủ phòng...",
+  });
+  try {
+    if (!state.uid) {
+      state.uid = await ensureSignedIn();
+    }
+    let candidate = generateRoomId(8);
+    let existingOwner = await getRoomOwner(candidate);
+    let attempts = 0;
+    while (existingOwner && existingOwner !== state.uid && attempts < 5) {
+      candidate = generateRoomId(8);
+      existingOwner = await getRoomOwner(candidate);
+      attempts += 1;
+    }
+    await openOwnedRoom(candidate);
+    showToast(`Đã tạo phòng mới: ${candidate}.`);
+  } catch (err) {
+    showAuthScreen({
+      title: "Lỗi xác thực",
+      message: "Không thể tạo phòng mới.",
+      error: formatAuthError(err),
+      showCreateBtn: true,
+    });
+  }
+}
+
+async function bootstrap() {
+  showAuthScreen({
+    title: "Đang kết nối",
+    message: "Đang xác thực ẩn danh và kiểm tra quyền chủ phòng...",
+  });
+
+  try {
+    state.uid = await ensureSignedIn();
+  } catch (err) {
+    setConnectionUi("disconnected", "Lỗi xác thực");
+    showAuthScreen({
+      title: "Lỗi xác thực",
+      message: "Không thể đăng nhập ẩn danh Firebase.",
+      error: formatAuthError(err),
+    });
+    return;
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlRoom = (urlParams.get("room") || "").trim().toLowerCase();
+  const storedRoom = (window.localStorage.getItem(STORAGE_MC_ROOM_KEY) || "").trim().toLowerCase();
+
+  const targetRoom = isValidRoomId(urlRoom)
+    ? urlRoom
+    : (isValidRoomId(storedRoom) ? storedRoom : "");
+
+  if (!targetRoom) {
+    await createAndEnterNewRoom();
+    return;
+  }
+
+  try {
+    const owner = await getRoomOwner(targetRoom);
+    if (owner && owner !== state.uid) {
+      showAuthScreen({
+        title: "Phòng này thuộc thiết bị khác",
+        message: `Mã phòng "${targetRoom}" đã được tạo bởi thiết bị hoặc trình duyệt khác.`,
+        showCreateBtn: true,
+      });
+      return;
+    }
+    await openOwnedRoom(targetRoom);
+  } catch (err) {
+    showAuthScreen({
+      title: "Lỗi xác thực",
+      message: "Không thể kiểm tra quyền chủ phòng.",
+      error: formatAuthError(err),
+      showCreateBtn: true,
+    });
+  }
+}
+
+els.createNewRoomBtn.addEventListener("click", () => {
+  unlockAudio();
+  createAndEnterNewRoom();
+});
+
+els.newRoomBtn.addEventListener("click", () => {
+  unlockAudio();
+  createAndEnterNewRoom();
 });
 
 els.openBtn.addEventListener("click", () => {
@@ -631,17 +763,21 @@ els.muteBtn.addEventListener("click", () => {
   els.muteBtn.textContent = nextMuted ? "Tắt tiếng: Có" : "Tắt tiếng: Không";
 });
 
-els.switchRoomBtn.addEventListener("click", () => {
-  const nextRoom = els.roomInput.value.trim();
-  if (!nextRoom) {
-    showError("Vui lòng nhập mã phòng hợp lệ.");
+els.switchRoomBtn.addEventListener("click", async () => {
+  unlockAudio();
+  const nextRoom = els.roomInput.value.trim().toLowerCase();
+  if (!isValidRoomId(nextRoom)) {
+    showError("Mã phòng phải gồm 8 đến 32 ký tự chữ thường [a-z] hoặc số [0-9].");
     return;
   }
-  const url = new URL(window.location.href);
-  url.searchParams.set("room", nextRoom);
-  window.history.replaceState({}, "", url.toString());
-  attachRoomListener(nextRoom);
-  showToast(`Đã chuyển sang phòng ${nextRoom}.`);
+  try {
+    const ok = await openOwnedRoom(nextRoom);
+    if (ok) {
+      showToast(`Đã chuyển sang phòng ${nextRoom}.`);
+    }
+  } catch (err) {
+    showError(formatAuthError(err));
+  }
 });
 
 els.showQrBtn.addEventListener("click", () => {
@@ -675,6 +811,4 @@ els.copyLinkBtn.addEventListener("click", async () => {
   }
 });
 
-if (window.sessionStorage.getItem(SESSION_PIN_KEY) === "1") {
-  unlockMcPanel();
-}
+bootstrap();
