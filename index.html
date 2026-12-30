@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Olympia Buzzer — Đội chơi</title>
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/team.css" />
+</head>
+<body>
+  <main class="team-shell">
+    <header class="team-topbar">
+      <div class="team-badge">
+        <span id="teamNameDisplay">Chưa chọn tên đội</span>
+        <button id="renameTeamBtn" class="team-rename-btn hidden" type="button">Đổi</button>
+      </div>
+      <div class="status-pill" aria-live="polite">
+        <span id="connectionDot" class="status-dot connecting"></span>
+        <span id="connectionText">Đang kết nối</span>
+      </div>
+    </header>
+
+    <section id="errorBanner" class="banner-error hidden" role="alert"></section>
+
+    <section class="team-main">
+      <button id="buzzerBtn" class="buzzer-button state-idle" type="button" disabled>
+        <span id="buzzerLabel" class="buzzer-label">CHỜ MC</span>
+        <span id="buzzerSub" class="buzzer-sub">Chuông đang khóa</span>
+      </button>
+      <div id="teamFeedback" class="team-feedback tabular-nums" aria-live="polite"></div>
+    </section>
+
+    <footer class="team-room-meta">
+      Phòng: <strong id="roomLabel">default</strong>
+    </footer>
+  </main>
+
+  <div id="joinOverlay" class="join-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+    <form id="joinForm" class="join-card">
+      <h1 id="joinTitle">Tham gia phòng thi</h1>
+      <p>Nhập tên đội để vào phòng bấm chuông (tối đa 24 ký tự).</p>
+      <input
+        id="teamNameInput"
+        class="join-input"
+        type="text"
+        maxlength="24"
+        autocomplete="off"
+        required
+        aria-label="Tên đội"
+      />
+      <button class="btn btn-open" type="submit">Vào phòng</button>
+    </form>
+  </div>
+
+  <script type="module" src="js/team.js"></script>
+</body>
+</html>

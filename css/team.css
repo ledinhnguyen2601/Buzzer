@@ -1,0 +1,198 @@
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.team-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  gap: 12px;
+  overflow: hidden;
+}
+
+.team-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.team-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  max-width: 58vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-rename-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.team-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.buzzer-button {
+  width: min(65dvh, 84vw);
+  height: min(65dvh, 84vw);
+  max-width: 440px;
+  max-height: 440px;
+  border-radius: 50%;
+  border: 6px solid rgba(248, 250, 252, 0.16);
+  background: var(--state-idle);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  cursor: not-allowed;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.14s ease, opacity 0.2s ease;
+}
+
+.buzzer-button.state-open {
+  background: var(--state-open);
+  border-color: rgba(248, 250, 252, 0.45);
+  color: #052E16;
+  cursor: pointer;
+}
+
+.buzzer-button.state-open:hover {
+  background: var(--state-open-hover);
+}
+
+.buzzer-button.state-open:active {
+  transform: scale(0.95);
+}
+
+.buzzer-button.state-buzzed {
+  background: var(--state-buzzed);
+  border-color: var(--alert-red);
+  color: #0F172A;
+  cursor: default;
+}
+
+.buzzer-button.state-locked,
+.buzzer-button.state-idle {
+  background: var(--state-idle);
+  color: var(--text-primary);
+  cursor: not-allowed;
+}
+
+.buzzer-label {
+  font-size: clamp(1.5rem, 6vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.buzzer-sub {
+  font-size: clamp(0.95rem, 3.6vw, 1.15rem);
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+.team-feedback {
+  min-height: 36px;
+  font-size: clamp(1rem, 4vw, 1.25rem);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.team-feedback.rank-highlight {
+  color: var(--state-buzzed);
+}
+
+.team-feedback.error-text {
+  color: var(--alert-red);
+}
+
+.team-room-meta {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.join-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.join-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.join-card h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.join-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.join-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.join-input:focus {
+  outline: 2px solid var(--state-open);
+  outline-offset: 2px;
+}

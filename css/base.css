@@ -1,0 +1,134 @@
+:root {
+  --bg: #0F172A;
+  --card: #1E293B;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --state-idle: #475569;
+  --state-open: #22C55E;
+  --state-open-hover: #16A34A;
+  --state-buzzed: #F59E0B;
+  --alert-red: #EF4444;
+  --chroma-green: #00FF00;
+  --border-subtle: rgba(148, 163, 184, 0.24);
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--alert-red);
+  flex-shrink: 0;
+}
+
+.status-dot.connected {
+  background-color: var(--state-open);
+}
+
+.status-dot.connecting {
+  background-color: var(--state-buzzed);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-primary);
+  background: var(--state-idle);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-open {
+  background: var(--state-open);
+  color: #052E16;
+}
+
+.btn-open:hover:not(:disabled) {
+  background: var(--state-open-hover);
+}
+
+.btn-lock {
+  background: var(--state-idle);
+  color: var(--text-primary);
+}
+
+.btn-reset {
+  background: var(--card);
+  border-color: var(--alert-red);
+  color: var(--text-primary);
+}
+
+.btn-accent {
+  background: var(--state-buzzed);
+  color: #0F172A;
+}
+
+.banner-error {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid var(--alert-red);
+  color: var(--text-primary);
+  font-size: 0.925rem;
+  line-height: 1.45;
+}

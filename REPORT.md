@@ -37,7 +37,11 @@
   - File đã đổi: `js/audio.js`, `firebase-config.example.js`, `js/firebase-client.js`, `REPORT.md`
   - Cách test: `node --check js/audio.js`, `node --check firebase-config.example.js`, `node --check js/firebase-client.js`
   - Kết quả: Cả 3 file qua `node --check` (sẽ xác nhận lại output sau khi chạy lệnh). Web Audio không dùng MP3, chỉ tạo `AudioContext` sau thao tác người dùng và ngắt `GainNode`/`OscillatorNode` khi `onended`. Firebase SDK ghim `10.14.1` qua CDN. `resetRoom` ghi `status = IDLE` trước rồi mới xóa `buzzes`.
-- [ ] **S3 UI**
+- [x] **S3 UI** (2026-12-31 00:05 +07:00)
+  - Ngày giờ: 2026-12-31 00:05 +07:00
+  - File đã đổi: `css/base.css`, `css/team.css`, `css/mc.css`, `css/overlay.css`, `index.html`, `mc.html`, `overlay.html`, `REPORT.md`
+  - Cách test: Kiểm tra token màu và đường dẫn tương đối CSS/JS (sẽ kiểm tra tự động ở S6).
+  - Kết quả: Hoàn thành 4 file CSS và 3 file HTML theo đúng bảng màu và layout Phần 2, chỉ dùng transition `transform`/`opacity`.
 - [ ] **S4 Wiring**
 - [ ] **S5 Launcher & README**
 - [ ] **S6 Audit**

@@ -1,0 +1,132 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+body.bg-green {
+  background: var(--chroma-green);
+}
+
+.overlay-stage {
+  width: 100vw;
+  height: 100vh;
+  padding: 28px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+body.mode-mini .overlay-stage {
+  padding: 18px;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.overlay-panel {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.overlay-panel.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+body.mode-mini .overlay-panel {
+  width: min(360px, 100%);
+  gap: 8px;
+}
+
+.overlay-row {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: var(--text-primary);
+}
+
+.overlay-row.first {
+  background: rgba(15, 23, 42, 0.96);
+  border: 2px solid var(--state-buzzed);
+  padding: 18px 20px;
+}
+
+body.mode-mini .overlay-row {
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+
+body.mode-mini .overlay-row.first {
+  padding: 12px 14px;
+}
+
+.overlay-rank {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.overlay-row.first .overlay-rank {
+  font-size: 1.55rem;
+  color: var(--state-buzzed);
+}
+
+.overlay-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overlay-row.first .overlay-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.overlay-time {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.overlay-row.first .overlay-time {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--state-buzzed);
+}
+
+body.mode-mini .overlay-rank,
+body.mode-mini .overlay-name,
+body.mode-mini .overlay-time {
+  font-size: 1rem;
+}
+
+body.mode-mini .overlay-row.first .overlay-rank,
+body.mode-mini .overlay-row.first .overlay-name,
+body.mode-mini .overlay-row.first .overlay-time {
+  font-size: 1.2rem;
+}
+
+.overlay-error {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+}
