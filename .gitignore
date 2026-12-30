@@ -1,0 +1,6 @@
+.env
+firebase-config.local.js
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
