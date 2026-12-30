@@ -87,7 +87,11 @@
   - File đã đổi: `index.html`, `js/team.js`, `REPORT.md`
   - Cách test: `node --check js/team.js`
   - Kết quả: Dùng `uid` từ Firebase Anonymous Auth làm khóa trong `buzzes/{uid}`, bỏ `teamId` tự sinh, gọi `set()` một lần qua `submitBuzz()`, khóa nút ngay khi bấm, hiển thị thông báo tiếng Việt rõ ràng khi thiếu/sai mã phòng, lỗi xác thực hoặc Rules từ chối.
-- [ ] **A4 Overlay compatibility & README**
+- [x] **A4 Overlay compatibility & README** (2026-12-31 00:14 +07:00)
+  - Ngày giờ: 2026-12-31 00:14 +07:00
+  - File đã đổi: `mo_bang_chuong.bat`, `README.md`, `REPORT.md`
+  - Cách test: Xác minh `js/overlay.js` chỉ gọi `subscribeRoom()` (không gọi `ensureSignedIn()`), `overlay.html` và `js/core.js` giữ nguyên không đổi, `mo_bang_chuong.bat` không còn `room=default`.
+  - Kết quả: Tương thích hoàn toàn với Phase 2. `README.md` đã bổ sung hướng dẫn bật Anonymous Auth, dán `firebase-rules.json`, các giới hạn bảo mật và ghi rõ đã bỏ PIN / không dùng `"default"`.
 - [ ] **A5 Audit Phase 2**
 
 ## Known Issues

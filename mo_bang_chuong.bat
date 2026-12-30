@@ -2,8 +2,8 @@
 chcp 65001 >nul
 setlocal
 
-REM Cap nhat URL nay thanh duong dan overlay.html sau khi deploy
-set "OVERLAY_URL=http://localhost:8000/overlay.html?room=default&mode=mini"
+REM Cap nhat URL nay thanh duong dan overlay.html va ma phong 8 ky tu tu mc.html
+set "OVERLAY_URL=http://localhost:8000/overlay.html?room=abcd1234&mode=mini"
 
 if not defined OVERLAY_URL goto missing_url
 
