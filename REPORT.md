@@ -65,6 +65,19 @@
     - QR BCH(15,5) format info: khớp 8/8 mask (`0x77c4..0x6976`).
     - Cây thư mục khớp 100% Phần 4 (không có `package.json`, không có file/thư mục thừa).
 
+## Phase 2 – Anonymous Auth
+
+- [x] **A0 Branch & SPEC_V2** (2026-12-31 00:10 +07:00)
+  - Ngày giờ: 2026-12-31 00:10 +07:00
+  - File đã đổi: `SPEC_V2.md`, `REPORT.md`
+  - Nhánh git: `feature/anon-auth` (tách từ `master` tại commit S6 `2e28466`)
+  - Kết quả: Đã tạo nhánh mới và lưu nguyên văn đặc tả Phase 2 vào `SPEC_V2.md`.
+- [ ] **A1 Auth client & Firebase Rules**
+- [ ] **A2 Owner-based MC flow**
+- [ ] **A3 Team buzz with auth uid**
+- [ ] **A4 Overlay compatibility & README**
+- [ ] **A5 Audit Phase 2**
+
 ## Known Issues
 - (Phase 1) Bất kỳ ai biết `roomId` đều có thể ghi `status` và `round_start_time` vì Rules Phase 1 chưa dùng xác thực người dùng.
 - (Phase 1) `MC_PIN` nằm phía client (`js/mc.js`), chỉ chặn thao tác vô tình, không phải bảo mật.
