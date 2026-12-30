@@ -15,7 +15,23 @@
   - File đã đổi: `.gitignore`, `SPEC.md`, `REPORT.md`
   - Cách test: `git status`, `git log -n 1`
   - Kết quả: Đã khởi tạo git repo trên `D:\OlympiaBuzzer`, chặn đúng `.env`, `firebase-config.local.js`, `*.log`, `*.tmp`, `Thumbs.db`, `.DS_Store`.
-- [ ] **S1 Core**
+- [x] **S1 Core** (2026-12-31 00:03 +07:00)
+  - Ngày giờ: 2026-12-31 00:03 +07:00
+  - File đã đổi: `js/core.js`, `tests/core.test.js`, `REPORT.md`
+  - Cách test: `node --check js/core.js`, `node --check tests/core.test.js`, `node tests/core.test.js`
+  - Kết quả: 8/8 test PASS, exit code 0. Node v24.21.0 import ES module trực tiếp không cần `package.json`.
+  - Log:
+    ```
+    PASS 1/8: sortBuzzes sorts ascending by timestamp
+    PASS 2/8: sortBuzzes breaks timestamp ties by key ascending
+    PASS 3/8: formatSeconds formats milliseconds with 3 decimal digits
+    PASS 4/8: formatDelta formats positive offsets with plus prefix
+    PASS 5/8: negative elapsed and delta values clamp to 0.000s
+    PASS 6/8: sortBuzzes returns empty array for null or empty object
+    PASS 7/8: sanitizeTeamName trims whitespace and limits to 24 characters
+    PASS 8/8: parseQueryParams parses room, bg, mode, mute, and max
+    All 8 tests passed.
+    ```
 - [ ] **S2 Audio & Firebase**
 - [ ] **S3 UI**
 - [ ] **S4 Wiring**
