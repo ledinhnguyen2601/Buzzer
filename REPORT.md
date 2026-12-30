@@ -42,7 +42,11 @@
   - File đã đổi: `css/base.css`, `css/team.css`, `css/mc.css`, `css/overlay.css`, `index.html`, `mc.html`, `overlay.html`, `REPORT.md`
   - Cách test: Kiểm tra token màu và đường dẫn tương đối CSS/JS (sẽ kiểm tra tự động ở S6).
   - Kết quả: Hoàn thành 4 file CSS và 3 file HTML theo đúng bảng màu và layout Phần 2, chỉ dùng transition `transform`/`opacity`.
-- [ ] **S4 Wiring**
+- [x] **S4 Wiring** (2026-12-31 00:07 +07:00)
+  - Ngày giờ: 2026-12-31 00:07 +07:00
+  - File đã đổi: `js/team.js`, `js/mc.js`, `js/overlay.js`, `REPORT.md`
+  - Cách test: `node --check js/team.js`, `node --check js/mc.js`, `node --check js/overlay.js`
+  - Kết quả: Đã nối đầy đủ state machine IDLE / OPEN / LOCKED, runTransaction cho đội chơi, QR code pure JS inline SVG (ISO/IEC 18004, ECC L, V1–V10), âm thanh Web Audio, PIN gate MC (Phase 1).
 - [ ] **S5 Launcher & README**
 - [ ] **S6 Audit**
 
