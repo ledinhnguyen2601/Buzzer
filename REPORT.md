@@ -82,7 +82,11 @@
   - File đã đổi: `mc.html`, `js/mc.js`, `REPORT.md`
   - Cách test: `node --check js/mc.js`, kiểm tra không còn `MC_PIN`, `sessionStorage`, `"1234"`.
   - Kết quả: Loại bỏ hoàn toàn màn khóa PIN và `sessionStorage`; thêm đăng nhập ẩn danh, tạo mã phòng 8 ký tự `[a-z0-9]` bằng `crypto.getRandomValues`, lưu `mcRoomId` trong `localStorage`, chặn thiết bị khác với màn "Phòng này thuộc thiết bị khác" + nút "Tạo phòng mới".
-- [ ] **A3 Team buzz with auth uid**
+- [x] **A3 Team buzz with auth uid** (2026-12-31 00:13 +07:00)
+  - Ngày giờ: 2026-12-31 00:13 +07:00
+  - File đã đổi: `index.html`, `js/team.js`, `REPORT.md`
+  - Cách test: `node --check js/team.js`
+  - Kết quả: Dùng `uid` từ Firebase Anonymous Auth làm khóa trong `buzzes/{uid}`, bỏ `teamId` tự sinh, gọi `set()` một lần qua `submitBuzz()`, khóa nút ngay khi bấm, hiển thị thông báo tiếng Việt rõ ràng khi thiếu/sai mã phòng, lỗi xác thực hoặc Rules từ chối.
 - [ ] **A4 Overlay compatibility & README**
 - [ ] **A5 Audit Phase 2**
 

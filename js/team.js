@@ -1,12 +1,18 @@
-import { parseQueryParams, sanitizeTeamName, sortBuzzes } from "./core.js";
+import { sanitizeTeamName, sortBuzzes } from "./core.js";
 import { unlockAudio, playOpenCue } from "./audio.js";
-import { subscribeConnection, subscribeRoom, submitBuzz } from "./firebase-client.js";
+import {
+  ensureSignedIn,
+  subscribeConnection,
+  subscribeRoom,
+  submitBuzz,
+} from "./firebase-client.js";
 
-const STORAGE_TEAM_ID = "olympia_team_id";
 const STORAGE_TEAM_NAME = "olympia_team_name";
+const ROOM_ID_PATTERN = /^[a-z0-9]{8,32}$/;
 
-const params = parseQueryParams(window.location.search);
-const roomId = params.room;
+const urlParams = new URLSearchParams(window.location.search);
+const roomId = (urlParams.get("room") || "").trim().toLowerCase();
+const roomValid = ROOM_ID_PATTERN.test(roomId);
 
 const els = {
   teamNameDisplay: document.getElementById("teamNameDisplay"),
@@ -24,25 +30,10 @@ const els = {
   teamNameInput: document.getElementById("teamNameInput"),
 };
 
-function getOrCreateTeamId() {
-  const existing = window.localStorage.getItem(STORAGE_TEAM_ID);
-  if (existing) {
-    return existing;
-  }
-  let created;
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    created = window.crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-  } else {
-    const bytes = new Uint8Array(8);
-    window.crypto.getRandomValues(bytes);
-    created = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  }
-  window.localStorage.setItem(STORAGE_TEAM_ID, created);
-  return created;
-}
-
 const state = {
-  teamId: getOrCreateTeamId(),
+  uid: null,
+  authReady: false,
+  authFailed: false,
   teamName: sanitizeTeamName(window.localStorage.getItem(STORAGE_TEAM_NAME) || ""),
   roomStatus: "IDLE",
   roundStartTime: 0,
@@ -72,8 +63,20 @@ function setConnectionUi(status, text) {
   els.connectionText.textContent = text;
 }
 
+function formatTeamError(err) {
+  const code = err && err.code ? String(err.code) : "";
+  const msg = err && err.message ? String(err.message) : "";
+  if (code === "auth/operation-not-allowed") {
+    return "Hệ thống chưa bật đăng nhập ẩn danh (Anonymous Auth) trong Firebase Console.";
+  }
+  if (code === "PERMISSION_DENIED" || msg.includes("PERMISSION_DENIED")) {
+    return "Không thể gửi chuông: bạn đã bấm ở câu này hoặc chuông chưa mở.";
+  }
+  return msg || "Không thể gửi chuông. Vui lòng thử lại khi chuông mở.";
+}
+
 function renderTeamHeader() {
-  els.roomLabel.textContent = roomId;
+  els.roomLabel.textContent = roomValid ? roomId : "Không hợp lệ";
   if (state.teamName) {
     els.teamNameDisplay.textContent = state.teamName;
     els.renameTeamBtn.classList.remove("hidden");
@@ -81,18 +84,31 @@ function renderTeamHeader() {
   } else {
     els.teamNameDisplay.textContent = "Chưa chọn tên đội";
     els.renameTeamBtn.classList.add("hidden");
-    els.joinOverlay.classList.remove("hidden");
-    els.teamNameInput.focus();
+    if (roomValid && !state.authFailed) {
+      els.joinOverlay.classList.remove("hidden");
+      els.teamNameInput.focus();
+    } else {
+      els.joinOverlay.classList.add("hidden");
+    }
   }
 }
 
 function renderBuzzerState() {
   const sorted = sortBuzzes(state.buzzes, state.roundStartTime);
-  const rankIndex = sorted.findIndex((item) => item.key === state.teamId);
+  const rankIndex = state.uid ? sorted.findIndex((item) => item.key === state.uid) : -1;
   const hasBuzzed = rankIndex !== -1;
 
   els.buzzerBtn.classList.remove("state-idle", "state-open", "state-locked", "state-buzzed");
   els.teamFeedback.classList.remove("rank-highlight", "error-text");
+
+  if (!roomValid) {
+    els.buzzerBtn.classList.add("state-locked");
+    els.buzzerBtn.disabled = true;
+    els.buzzerLabel.textContent = "SAI MÃ PHÒNG";
+    els.buzzerSub.textContent = "Hãy quét lại mã QR";
+    els.teamFeedback.textContent = "";
+    return;
+  }
 
   if (hasBuzzed) {
     const rank = rankIndex + 1;
@@ -111,6 +127,22 @@ function renderBuzzerState() {
     els.buzzerLabel.textContent = "ĐANG GỬI";
     els.buzzerSub.textContent = "Vui lòng chờ giây lát";
     els.teamFeedback.textContent = "";
+    return;
+  }
+
+  if (state.authFailed) {
+    els.buzzerBtn.classList.add("state-locked");
+    els.buzzerBtn.disabled = true;
+    els.buzzerLabel.textContent = "LỖI XÁC THỰC";
+    els.buzzerSub.textContent = "Không thể kết nối phòng";
+    return;
+  }
+
+  if (!state.authReady) {
+    els.buzzerBtn.classList.add("state-idle");
+    els.buzzerBtn.disabled = true;
+    els.buzzerLabel.textContent = "ĐANG KẾT NỐI";
+    els.buzzerSub.textContent = "Vui lòng chờ giây lát";
     return;
   }
 
@@ -150,6 +182,9 @@ function renderBuzzerState() {
 
 async function handleBuzzClick() {
   unlockAudio();
+  if (!roomValid || !state.authReady || !state.uid) {
+    return;
+  }
   if (!state.teamName) {
     els.joinOverlay.classList.remove("hidden");
     return;
@@ -163,17 +198,13 @@ async function handleBuzzClick() {
   renderBuzzerState();
 
   try {
-    const committed = await submitBuzz(roomId, state.teamId, state.teamName);
-    if (committed) {
-      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-        navigator.vibrate(100);
-      }
-    } else {
-      state.lastError = "Bạn đã bấm chuông ở câu này rồi.";
+    await submitBuzz(roomId, state.teamName);
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(100);
     }
   } catch (err) {
-    state.lastError = "Không thể gửi chuông. Vui lòng thử lại khi chuông mở.";
-    showError(err && err.message ? err.message : state.lastError);
+    state.lastError = formatTeamError(err);
+    showError(state.lastError);
   } finally {
     state.pendingBuzz = false;
     renderBuzzerState();
@@ -202,8 +233,29 @@ els.renameTeamBtn.addEventListener("click", () => {
 els.buzzerBtn.addEventListener("click", handleBuzzClick);
 
 async function start() {
+  if (!roomValid) {
+    setConnectionUi("disconnected", "Sai mã phòng");
+    showError("Mã phòng không hợp lệ. Vui lòng quét lại mã QR từ màn hình MC (mã gồm 8–32 ký tự chữ thường/số).");
+    renderTeamHeader();
+    renderBuzzerState();
+    return;
+  }
+
+  setConnectionUi("connecting", "Đang kết nối");
   renderTeamHeader();
   renderBuzzerState();
+
+  try {
+    state.uid = await ensureSignedIn();
+    state.authReady = true;
+  } catch (err) {
+    state.authFailed = true;
+    setConnectionUi("disconnected", "Lỗi xác thực");
+    showError(formatTeamError(err));
+    renderTeamHeader();
+    renderBuzzerState();
+    return;
+  }
 
   try {
     await subscribeConnection((isConnected) => {
@@ -233,12 +285,12 @@ async function start() {
         renderBuzzerState();
       },
       (err) => {
-        showError(err && err.message ? err.message : "Lỗi đồng bộ dữ liệu phòng.");
+        showError(formatTeamError(err));
       }
     );
   } catch (err) {
     setConnectionUi("disconnected", "Mất kết nối");
-    showError(err && err.message ? err.message : "Không thể khởi tạo kết nối Firebase.");
+    showError(formatTeamError(err));
   }
 }
 
