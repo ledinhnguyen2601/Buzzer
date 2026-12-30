@@ -47,7 +47,11 @@
   - File đã đổi: `js/team.js`, `js/mc.js`, `js/overlay.js`, `REPORT.md`
   - Cách test: `node --check js/team.js`, `node --check js/mc.js`, `node --check js/overlay.js`
   - Kết quả: Đã nối đầy đủ state machine IDLE / OPEN / LOCKED, runTransaction cho đội chơi, QR code pure JS inline SVG (ISO/IEC 18004, ECC L, V1–V10), âm thanh Web Audio, PIN gate MC (Phase 1).
-- [ ] **S5 Launcher & README**
+- [x] **S5 Launcher & README** (2026-12-31 00:08 +07:00)
+  - Ngày giờ: 2026-12-31 00:08 +07:00
+  - File đã đổi: `mo_bang_chuong.bat`, `README.md`, `REPORT.md`
+  - Cách test: Kiểm tra cú pháp batch (`goto`, không expand biến trong `if (...)`), kiểm tra nội dung README đủ các mục tiếng Việt.
+  - Kết quả: Hoàn thành launcher `mo_bang_chuong.bat` và `README.md` tiếng Việt.
 - [ ] **S6 Audit**
 
 ## Known Issues
