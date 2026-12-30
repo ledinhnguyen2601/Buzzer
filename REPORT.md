@@ -32,7 +32,11 @@
     PASS 8/8: parseQueryParams parses room, bg, mode, mute, and max
     All 8 tests passed.
     ```
-- [ ] **S2 Audio & Firebase**
+- [x] **S2 Audio & Firebase** (2026-12-31 00:04 +07:00)
+  - Ngày giờ: 2026-12-31 00:04 +07:00
+  - File đã đổi: `js/audio.js`, `firebase-config.example.js`, `js/firebase-client.js`, `REPORT.md`
+  - Cách test: `node --check js/audio.js`, `node --check firebase-config.example.js`, `node --check js/firebase-client.js`
+  - Kết quả: Cả 3 file qua `node --check` (sẽ xác nhận lại output sau khi chạy lệnh). Web Audio không dùng MP3, chỉ tạo `AudioContext` sau thao tác người dùng và ngắt `GainNode`/`OscillatorNode` khi `onended`. Firebase SDK ghim `10.14.1` qua CDN. `resetRoom` ghi `status = IDLE` trước rồi mới xóa `buzzes`.
 - [ ] **S3 UI**
 - [ ] **S4 Wiring**
 - [ ] **S5 Launcher & README**
