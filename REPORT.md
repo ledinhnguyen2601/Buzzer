@@ -52,7 +52,18 @@
   - File đã đổi: `mo_bang_chuong.bat`, `README.md`, `REPORT.md`
   - Cách test: Kiểm tra cú pháp batch (`goto`, không expand biến trong `if (...)`), kiểm tra nội dung README đủ các mục tiếng Việt.
   - Kết quả: Hoàn thành launcher `mo_bang_chuong.bat` và `README.md` tiếng Việt.
-- [ ] **S6 Audit**
+- [x] **S6 Audit** (2026-12-31 00:09 +07:00)
+  - Ngày giờ: 2026-12-31 00:09 +07:00
+  - File đã đổi: `js/mc.js` (sửa thứ tự ghi bit format QR cột dưới trái từ `size - 7 + i` sang `size - 1 - i`), `REPORT.md`
+  - Cách test: `node tests/core.test.js`, `node --check` trên toàn bộ 8 file `.js`, quét tĩnh `TODO|FIXME|placeholder|Date.now(|new Date(`, kiểm tra CDN, kiểm tra đường dẫn tương đối trong 3 HTML, xác minh BCH(15,5) format string QR.
+  - Kết quả:
+    - `node tests/core.test.js`: 8/8 PASS, exit code 0.
+    - `node --check`: 8/8 file `.js` PASS.
+    - Quét tĩnh: không có `TODO`, `FIXME`, `placeholder`, `Date.now(`, `new Date(`.
+    - CDN: chỉ dùng `https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js` và `firebase-database.js`.
+    - Đường dẫn tương đối: 9/9 tham chiếu trong `index.html`, `mc.html`, `overlay.html` đều tồn tại.
+    - QR BCH(15,5) format info: khớp 8/8 mask (`0x77c4..0x6976`).
+    - Cây thư mục khớp 100% Phần 4 (không có `package.json`, không có file/thư mục thừa).
 
 ## Known Issues
 - (Phase 1) Bất kỳ ai biết `roomId` đều có thể ghi `status` và `round_start_time` vì Rules Phase 1 chưa dùng xác thực người dùng.

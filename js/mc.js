@@ -337,7 +337,7 @@ function buildQrMatrix(text) {
     mat[7][8] = (fmt >> 6) & 1;
     for (let i = 0; i <= 5; i += 1) mat[5 - i][8] = (fmt >> i) & 1;
     for (let i = 0; i < 8; i += 1) mat[8][size - 1 - i] = (fmt >> i) & 1;
-    for (let i = 0; i < 7; i += 1) mat[size - 7 + i][8] = (fmt >> (14 - i)) & 1;
+    for (let i = 0; i < 7; i += 1) mat[size - 1 - i][8] = (fmt >> (14 - i)) & 1;
   };
 
   let bestScore = Infinity;
