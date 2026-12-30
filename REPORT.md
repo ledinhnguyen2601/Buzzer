@@ -92,7 +92,33 @@
   - File đã đổi: `mo_bang_chuong.bat`, `README.md`, `REPORT.md`
   - Cách test: Xác minh `js/overlay.js` chỉ gọi `subscribeRoom()` (không gọi `ensureSignedIn()`), `overlay.html` và `js/core.js` giữ nguyên không đổi, `mo_bang_chuong.bat` không còn `room=default`.
   - Kết quả: Tương thích hoàn toàn với Phase 2. `README.md` đã bổ sung hướng dẫn bật Anonymous Auth, dán `firebase-rules.json`, các giới hạn bảo mật và ghi rõ đã bỏ PIN / không dùng `"default"`.
-- [ ] **A5 Audit Phase 2**
+- [x] **A5 Audit Phase 2** (2026-12-31 00:15 +07:00)
+  - Ngày giờ: 2026-12-31 00:15 +07:00
+  - File đã đổi: `REPORT.md`
+  - Cách test: `node tests/core.test.js`, `node --check` trên 8 file `.js`, quét tĩnh `MC_PIN|sessionStorage|1234|TODO|FIXME|placeholder|Date.now(|new Date(`, `JSON.parse` trên `firebase-rules.json`, kiểm tra ghim CDN `10.14.1`, kiểm tra đường dẫn tương đối trong 3 HTML, `git diff` xác nhận `js/core.js`, `js/overlay.js`, `overlay.html`, `tests/core.test.js` không đổi so với S6 (`2e28466`).
+  - Kết quả:
+    - `node tests/core.test.js`: 8/8 PASS, exit code 0.
+    - `node --check`: 8/8 file `.js` PASS.
+    - Quét tĩnh: không còn `MC_PIN`, `sessionStorage`, `TODO`, `FIXME`, `placeholder`, `Date.now(`, `new Date(`. (3 chuỗi con chứa `1234` đều vô hại: `ROOM_ALPHABET = "...0123456789"`, test `formatSeconds(12345)`, và test chuỗi dài `"ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"`.)
+    - `firebase-rules.json`: JSON hợp lệ (`top keys: [ 'rules' ]`).
+    - CDN Firebase: cả 3 URL (`firebase-app.js`, `firebase-auth.js`, `firebase-database.js`) đều ghim `10.14.1`.
+    - Đường dẫn tương đối: 9/9 tham chiếu trong `index.html`, `mc.html`, `overlay.html` đều tồn tại.
+    - `js/core.js`, `js/overlay.js`, `overlay.html`, `tests/core.test.js`: không đổi so với S6.
+
+### Ma trận test thủ công (người dùng tự chạy sau khi bật Anonymous Auth & dán Rules)
+- [ ] **a.** Đội thứ hai cố ghi chuông khi `status = IDLE` → bị từ chối.
+- [ ] **b.** Cùng một đội bấm hai lần → lần hai bị từ chối.
+- [ ] **c.** Đội A cố ghi vào `buzzes` của đội B → bị từ chối.
+- [ ] **d.** Đội cố đổi `status` → bị từ chối.
+- [ ] **e.** Mở `mc.html` trên thiết bị khác với cùng mã phòng → không vào được bảng điều khiển (hiện "Phòng này thuộc thiết bị khác" + nút "Tạo phòng mới").
+- [ ] **f.** `RESET`: overlay ẩn hoàn toàn, đội mới bấm được khi `MỞ CHUÔNG` lại.
+
+### Thao tác thủ công còn lại của người dùng (Phase 2)
+1. Tạo `D:\OlympiaBuzzer\firebase-config.local.js` từ `firebase-config.example.js` bằng thông tin Firebase thật.
+2. Firebase Console → **Build → Authentication → Sign-in method → Anonymous → Enable**.
+3. Firebase Console → **Build → Realtime Database → Rules** → dán toàn bộ nội dung `firebase-rules.json` → **Publish**.
+4. Chạy ma trận test thủ công (a–f) ở trên trên thiết bị thật.
+5. Khi sẵn sàng: tự chạy `git push` / deploy hosting và cập nhật `OVERLAY_URL` trong `mo_bang_chuong.bat` bằng mã phòng 8 ký tự.
 
 ## Known Issues
 - (Phase 1) Bất kỳ ai biết `roomId` đều có thể ghi `status` và `round_start_time` vì Rules Phase 1 chưa dùng xác thực người dùng.
