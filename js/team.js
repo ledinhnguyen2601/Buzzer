@@ -2,6 +2,7 @@ import { sanitizeTeamName, sortBuzzes } from "./core.js";
 import { unlockAudio, playOpenCue } from "./audio.js";
 import {
   ensureSignedIn,
+  getRoomOwner,
   subscribeConnection,
   subscribeRoom,
   submitBuzz,
@@ -15,6 +16,7 @@ const roomId = (urlParams.get("room") || "").trim().toLowerCase();
 const roomValid = ROOM_ID_PATTERN.test(roomId);
 
 const els = {
+  teamApp: document.getElementById("teamApp"),
   teamNameDisplay: document.getElementById("teamNameDisplay"),
   renameTeamBtn: document.getElementById("renameTeamBtn"),
   connectionDot: document.getElementById("connectionDot"),
@@ -32,6 +34,7 @@ const els = {
 
 const state = {
   uid: null,
+  ownerVerified: false,
   authReady: false,
   authFailed: false,
   teamName: sanitizeTeamName(window.localStorage.getItem(STORAGE_TEAM_NAME) || ""),
@@ -75,8 +78,25 @@ function formatTeamError(err) {
   return msg || "Không thể gửi chuông. Vui lòng thử lại khi chuông mở.";
 }
 
+function hidePlayerScreen() {
+  state.ownerVerified = false;
+  document.title = "";
+  els.teamApp.classList.add("hidden");
+  els.joinOverlay.classList.add("hidden");
+}
+
+function revealPlayerScreen() {
+  state.ownerVerified = true;
+  document.title = "Olympia Buzzer — Đội chơi";
+  els.teamApp.classList.remove("hidden");
+}
+
 function renderTeamHeader() {
-  els.roomLabel.textContent = roomValid ? roomId : "Không hợp lệ";
+  if (!state.ownerVerified) {
+    els.joinOverlay.classList.add("hidden");
+    return;
+  }
+  els.roomLabel.textContent = roomId;
   if (state.teamName) {
     els.teamNameDisplay.textContent = state.teamName;
     els.renameTeamBtn.classList.remove("hidden");
@@ -84,7 +104,7 @@ function renderTeamHeader() {
   } else {
     els.teamNameDisplay.textContent = "Chưa chọn tên đội";
     els.renameTeamBtn.classList.add("hidden");
-    if (roomValid && !state.authFailed) {
+    if (!state.authFailed) {
       els.joinOverlay.classList.remove("hidden");
       els.teamNameInput.focus();
     } else {
@@ -94,21 +114,15 @@ function renderTeamHeader() {
 }
 
 function renderBuzzerState() {
+  if (!state.ownerVerified) {
+    return;
+  }
   const sorted = sortBuzzes(state.buzzes, state.roundStartTime);
   const rankIndex = state.uid ? sorted.findIndex((item) => item.key === state.uid) : -1;
   const hasBuzzed = rankIndex !== -1;
 
   els.buzzerBtn.classList.remove("state-idle", "state-open", "state-locked", "state-buzzed");
   els.teamFeedback.classList.remove("rank-highlight", "error-text");
-
-  if (!roomValid) {
-    els.buzzerBtn.classList.add("state-locked");
-    els.buzzerBtn.disabled = true;
-    els.buzzerLabel.textContent = "SAI MÃ PHÒNG";
-    els.buzzerSub.textContent = "Hãy quét lại mã QR";
-    els.teamFeedback.textContent = "";
-    return;
-  }
 
   if (hasBuzzed) {
     const rank = rankIndex + 1;
@@ -182,7 +196,7 @@ function renderBuzzerState() {
 
 async function handleBuzzClick() {
   unlockAudio();
-  if (!roomValid || !state.authReady || !state.uid) {
+  if (!state.ownerVerified || !roomValid || !state.authReady || !state.uid) {
     return;
   }
   if (!state.teamName) {
@@ -213,6 +227,9 @@ async function handleBuzzClick() {
 
 els.joinForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  if (!state.ownerVerified) {
+    return;
+  }
   unlockAudio();
   const nextName = sanitizeTeamName(els.teamNameInput.value);
   if (!nextName) {
@@ -225,6 +242,9 @@ els.joinForm.addEventListener("submit", (event) => {
 });
 
 els.renameTeamBtn.addEventListener("click", () => {
+  if (!state.ownerVerified) {
+    return;
+  }
   els.teamNameInput.value = state.teamName;
   els.joinOverlay.classList.remove("hidden");
   els.teamNameInput.focus();
@@ -233,14 +253,25 @@ els.renameTeamBtn.addEventListener("click", () => {
 els.buzzerBtn.addEventListener("click", handleBuzzClick);
 
 async function start() {
+  hidePlayerScreen();
   if (!roomValid) {
-    setConnectionUi("disconnected", "Sai mã phòng");
-    showError("Mã phòng không hợp lệ. Vui lòng quét lại mã QR từ màn hình MC (mã gồm 8–32 ký tự chữ thường/số).");
-    renderTeamHeader();
-    renderBuzzerState();
     return;
   }
 
+  let owner = null;
+  try {
+    owner = await getRoomOwner(roomId);
+  } catch (_err) {
+    hidePlayerScreen();
+    return;
+  }
+
+  if (!owner) {
+    hidePlayerScreen();
+    return;
+  }
+
+  revealPlayerScreen();
   setConnectionUi("connecting", "Đang kết nối");
   renderTeamHeader();
   renderBuzzerState();
@@ -271,6 +302,10 @@ async function start() {
     await subscribeRoom(
       roomId,
       (roomData) => {
+        if (!roomData || !roomData.owner) {
+          hidePlayerScreen();
+          return;
+        }
         const previousStatus = state.roomStatus;
         state.roomStatus = roomData.status || "IDLE";
         state.roundStartTime = Number(roomData.round_start_time) || 0;

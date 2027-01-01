@@ -104,6 +104,22 @@
     - CDN Firebase: cả 3 URL (`firebase-app.js`, `firebase-auth.js`, `firebase-database.js`) đều ghim `10.14.1`.
     - Đường dẫn tương đối: 9/9 tham chiếu trong `index.html`, `mc.html`, `overlay.html` đều tồn tại.
     - `js/core.js`, `js/overlay.js`, `overlay.html`, `tests/core.test.js`: không đổi so với S6.
+- [x] **A6 Hide unowned player page** (2027-01-02 00:08 +07:00)
+  - Ngày giờ: 2027-01-02 00:08 +07:00
+  - File đã đổi: `index.html`, `js/team.js`, `REPORT.md`
+  - Thay đổi:
+    - `index.html`: để trống `<title></title>` ban đầu và thêm `id="teamApp" class="team-shell hidden"` để màn hình mặc định hoàn toàn trống nền `#0F172A` (không chữ, không nút, không thông báo, không tên app).
+    - `js/team.js`: thêm `hidePlayerScreen()` / `revealPlayerScreen()` và kiểm tra `getRoomOwner(roomId)` trước khi gọi `ensureSignedIn()` hay hiện UI; chỉ khi `rooms/{room}/owner` tồn tại mới hiện giao diện nhập tên đội, nút chuông và đặt `document.title = "Olympia Buzzer — Đội chơi"`. Nếu `owner` biến mất khi đang subscribe, ẩn lại màn hình ngay.
+    - Xóa toàn bộ chuỗi `"SAI MÃ PHÒNG"`, `"Sai mã phòng"`, `"Mã phòng không hợp lệ"`, `"Không hợp lệ"` khỏi `js/team.js`.
+    - Không có liên kết nào từ `index.html` hoặc `js/team.js` sang `mc.html`.
+    - Kiểm tra `room=default` trong `js/`, `mo_bang_chuong.bat`, `README.md`: không có tham chiếu nào (`js/core.js` giữ nguyên không đổi theo đặc tả).
+  - Cách test: `node --check` trên 8 file `.js`, `node tests/core.test.js`, quét tĩnh chuỗi lỗi mã phòng / `mc.html` / `room=default` / token cấm, `JSON.parse` trên `firebase-rules.json`, kiểm tra ghim CDN `10.14.1`.
+  - Kết quả:
+    - `node --check`: 8/8 file `.js` PASS (`firebase-config.example.js`, `audio.js`, `core.js`, `firebase-client.js`, `mc.js`, `overlay.js`, `team.js`, `core.test.js`).
+    - `node tests/core.test.js`: 8/8 PASS, exit code 0.
+    - Quét tĩnh: không còn chuỗi lỗi mã phòng trên `index.html`/`js/team.js`; không có tham chiếu `mc.html`; không có `room=default` trong `js/`, `mo_bang_chuong.bat`, `README.md`; không có `TODO`/`FIXME`/`placeholder`/`Date.now(`/ `new Date(`.
+    - `firebase-rules.json`: JSON hợp lệ (`top keys: [ 'rules' ]`).
+    - CDN Firebase: cả 3 URL đều ghim cứng `10.14.1`.
 
 ### Ma trận test thủ công (người dùng tự chạy sau khi bật Anonymous Auth & dán Rules)
 - [ ] **a.** Đội thứ hai cố ghi chuông khi `status = IDLE` → bị từ chối.
